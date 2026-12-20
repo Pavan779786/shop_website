@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFF1B8"/><stop offset=".35" stop-color="#FFD700"/><stop offset=".68" stop-color="#D4AF37"/><stop offset="1" stop-color="#8C651A"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".45" r=".55">
+      <stop offset="0" stop-color="#D4AF37" stop-opacity=".32"/><stop offset="1" stop-color="#D4AF37" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bowl" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFE17A"/><stop offset=".5" stop-color="#D4AF37"/><stop offset="1" stop-color="#7A5516"/>
+    </linearGradient>
+  </defs>
+  <rect width="200" height="200" rx="38" fill="#100D09"/>
+  <circle cx="100" cy="100" r="88" fill="url(#glow)"/>
+  <circle cx="100" cy="100" r="86" fill="none" stroke="url(#gold)" stroke-width="4"/>
+  <path d="M74 49 L80 30 L90 42 L100 21 L110 42 L120 30 L126 49 Z" fill="url(#gold)" stroke="#FFF1B8" stroke-width="1"/>
+  <rect x="72" y="50" width="56" height="5" rx="2.5" fill="url(#gold)"/>
+  <ellipse cx="100" cy="158" rx="40" ry="5" fill="#000" opacity=".45"/>
+  <rect x="86" y="151" width="28" height="7" rx="3" fill="#8C651A"/>
+  <path d="M50 107 C54 137 72 153 100 153 C128 153 146 137 150 107 Z" fill="url(#bowl)"/>
+  <ellipse cx="82" cy="99" rx="12" ry="6.5" transform="rotate(-28 82 99)" fill="#D29252" stroke="#F5D48A"/>
+  <ellipse cx="94" cy="92" rx="11" ry="6" transform="rotate(22 94 92)" fill="#BC7C40" stroke="#F0CB86"/>
+  <path d="M103 94 C110 83 123 85 125 94 C126 103 115 108 110 101 C114 100 117 95 113 92 C110 90 106 93 106 98 Z" fill="#F1D9A8" stroke="#D4AF37"/>
+  <ellipse cx="89" cy="104" rx="8" ry="4.6" transform="rotate(-16 89 104)" fill="#B7C77A"/>
+  <circle cx="112" cy="101" r="8" fill="#B07A45" stroke="#E8C27C"/>
+  <circle cx="77" cy="107" r="4" fill="#8E5A2F"/><circle cx="122" cy="107" r="3.7" fill="#7A4A24"/>
+  <ellipse cx="128" cy="102" rx="6" ry="3.3" transform="rotate(32 128 102)" fill="#9DB36B"/>
+  <ellipse cx="100" cy="107" rx="48" ry="10" fill="#1B120A" stroke="url(#gold)" stroke-width="3"/>
+  <path d="M158 58 l2.4 7 7 2.4 -7 2.4 -2.4 7 -2.4 -7 -7 -2.4 7 -2.4 Z" fill="#FFE58A"/>
+</svg>
