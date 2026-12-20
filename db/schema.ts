@@ -232,6 +232,72 @@ export const banners = sqliteTable(
   (table) => [index("banners_sort_order_idx").on(table.sortOrder)],
 );
 
+export const purchases = sqliteTable(
+  "purchases",
+  {
+    id: id(),
+    supplierName: text("supplier_name").notNull(),
+    supplierMobile: text("supplier_mobile").notNull().default(""),
+    items: text("items").notNull(),
+    /** Total purchase amount in paise. */
+    totalAmount: integer("total_amount").notNull(),
+    notes: text("notes").notNull().default(""),
+    purchaseDate: integer("purchase_date", { mode: "timestamp_ms" }).notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [index("purchases_date_idx").on(table.purchaseDate)],
+);
+
+export const purchasePayments = sqliteTable(
+  "purchase_payments",
+  {
+    id: id(),
+    purchaseId: text("purchase_id")
+      .notNull()
+      .references(() => purchases.id, { onDelete: "cascade" }),
+    /** Amount paid to the supplier in paise. */
+    amount: integer("amount").notNull(),
+    paidAt: integer("paid_at", { mode: "timestamp_ms" }).notNull(),
+    note: text("note").notNull().default(""),
+    createdAt: createdAt(),
+  },
+  (table) => [index("purchase_payments_purchase_idx").on(table.purchaseId)],
+);
+
+export const sales = sqliteTable(
+  "sales",
+  {
+    id: id(),
+    buyerName: text("buyer_name").notNull(),
+    buyerMobile: text("buyer_mobile").notNull().default(""),
+    items: text("items").notNull(),
+    /** Total sale amount in paise. */
+    totalAmount: integer("total_amount").notNull(),
+    notes: text("notes").notNull().default(""),
+    saleDate: integer("sale_date", { mode: "timestamp_ms" }).notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [index("sales_date_idx").on(table.saleDate)],
+);
+
+export const salePayments = sqliteTable(
+  "sale_payments",
+  {
+    id: id(),
+    saleId: text("sale_id")
+      .notNull()
+      .references(() => sales.id, { onDelete: "cascade" }),
+    /** Amount received from the buyer in paise. */
+    amount: integer("amount").notNull(),
+    receivedAt: integer("received_at", { mode: "timestamp_ms" }).notNull(),
+    note: text("note").notNull().default(""),
+    createdAt: createdAt(),
+  },
+  (table) => [index("sale_payments_sale_idx").on(table.saleId)],
+);
+
 /* Relations are used by Drizzle's relational query builder. */
 export const categoriesRelations = relations(categories, ({ many }) => ({
   products: many(products),
@@ -287,6 +353,10 @@ export type BannerRow = typeof banners.$inferSelect;
 export type SettingsRow = typeof shopSettings.$inferSelect;
 export type AdminRow = typeof adminUsers.$inferSelect;
 export type InventoryLogRow = typeof inventoryLogs.$inferSelect;
+export type PurchaseRow = typeof purchases.$inferSelect;
+export type SaleRow = typeof sales.$inferSelect;
+export type PurchasePaymentRow = typeof purchasePayments.$inferSelect;
+export type SalePaymentRow = typeof salePayments.$inferSelect;
 export type ProductWithRelations = ProductRow & {
   category: CategoryRow;
   variants: VariantRow[];

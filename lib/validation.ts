@@ -219,6 +219,51 @@ export const inventoryAdjustSchema = z.object({
   lowStockThreshold: z.coerce.number().int().min(0).max(100000).optional(),
 });
 
+const dateOnlySchema = z
+  .string()
+  .trim()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a valid date.")
+  .refine((v) => {
+    const date = new Date(`${v}T00:00:00+05:30`);
+    if (Number.isNaN(date.getTime())) return false;
+    const roundTrip = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kolkata",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(date);
+    return roundTrip === v;
+  }, "Choose a valid date.");
+
+/** Amounts are sent in paise, the same unit stored in the database. */
+const ledgerAmount = (message: string) => z.coerce.number().int(message).min(1, message).max(100000000000);
+
+export const purchaseInputSchema = z.object({
+  supplierName: z.string().trim().min(2, "Enter the supplier name.").max(120),
+  supplierMobile: z.string().trim().max(20).optional().default(""),
+  items: z.string().trim().min(2, "Enter the items you bought.").max(1000),
+  totalAmount: ledgerAmount("Enter the total amount."),
+  notes: z.string().trim().max(500).optional().default(""),
+  purchaseDate: dateOnlySchema,
+  paidNow: z.coerce.number().int().min(0, "Paid amount cannot be negative.").max(100000000000).optional().default(0),
+});
+
+export const saleInputSchema = z.object({
+  buyerName: z.string().trim().min(2, "Enter the buyer name.").max(120),
+  buyerMobile: z.string().trim().max(20).optional().default(""),
+  items: z.string().trim().min(2, "Enter the items you sold.").max(1000),
+  totalAmount: ledgerAmount("Enter the total amount."),
+  notes: z.string().trim().max(500).optional().default(""),
+  saleDate: dateOnlySchema,
+  receivedNow: z.coerce.number().int().min(0, "Received amount cannot be negative.").max(100000000000).optional().default(0),
+});
+
+export const ledgerPaymentSchema = z.object({
+  amount: ledgerAmount("Enter the amount."),
+  date: dateOnlySchema,
+  note: z.string().trim().max(300).optional().default(""),
+});
+
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type ProductInput = z.infer<typeof productInputSchema>;
 export type CategoryInput = z.infer<typeof categoryInputSchema>;

@@ -10,6 +10,7 @@
     "db:migrate": "tsx db/migrate.ts",
     "db:seed": "tsx db/seed.ts",
     "db:deploy": "tsx db/migrate.ts && tsx db/seed.ts",
+    "db:reset-admin": "tsx db/reset-admin.ts",
     "setup": "tsx db/migrate.ts && tsx db/seed.ts"
   },
   "dependencies": {

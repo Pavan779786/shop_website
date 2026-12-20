@@ -8,12 +8,14 @@ import {
   Boxes,
   ExternalLink,
   FolderTree,
+  HandCoins,
   LayoutDashboard,
   LogOut,
   Menu,
   Package,
   Settings,
   ShoppingCart,
+  Truck,
   Users,
   X,
 } from "lucide-react";
@@ -26,6 +28,8 @@ const NAV = [
   { href: "/admin/categories", label: "Categories", icon: FolderTree },
   { href: "/admin/inventory", label: "Inventory", icon: Boxes },
   { href: "/admin/customers", label: "Customers", icon: Users },
+  { href: "/admin/purchases", label: "Purchases", icon: Truck },
+  { href: "/admin/sales", label: "Sales", icon: HandCoins },
   { href: "/admin/settings", label: "Settings & Banners", icon: Settings },
 ];
 
@@ -35,6 +39,8 @@ const TITLES: Array<[string, string, string]> = [
   ["/admin/categories", "Categories", "Organise your shop collections."],
   ["/admin/inventory", "Inventory", "Track stock levels and record every adjustment."],
   ["/admin/customers", "Customers", "View registered customers and their order history."],
+  ["/admin/purchases", "Purchases", "Track what you bought from suppliers, what you paid and what is pending."],
+  ["/admin/sales", "Sales", "Track buyer sales, payments received each day and the balance to collect."],
   ["/admin/settings", "Settings & Banners", "Edit shop information, homepage content and banners."],
   ["/admin", "Dashboard", "A quick view of your shop today."],
 ];
