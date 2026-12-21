@@ -81,6 +81,8 @@ export type LedgerConfig = {
   CountIcon: ComponentType<{ size?: number }>;
 };
 
+type LineItem = { id: string; name: string; qty: string; rate: string };
+
 function istDate(value: Date | string) {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Kolkata",
@@ -102,6 +104,58 @@ const emptyForm = (): LedgerForm => ({
   notes: "",
 });
 
+function newLine(): LineItem {
+  return { id: crypto.randomUUID(), name: "", qty: "", rate: "" };
+}
+
+type LineJSON = { name: string; qty: number; rate: number; amount: number };
+
+function parseLines(items: string): LineItem[] | null {
+  try {
+    const arr = JSON.parse(items);
+    if (!Array.isArray(arr) || arr.length === 0) return null;
+    return arr.map((x: LineJSON) => ({
+      id: crypto.randomUUID(),
+      name: String(x.name ?? ""),
+      qty: x.qty != null ? String(x.qty) : "",
+      rate: x.rate != null ? toRupees(Number(x.rate)) : "",
+    }));
+  } catch {
+    return null;
+  }
+}
+
+function formatItemsDisplay(items: string): string {
+  try {
+    const arr = JSON.parse(items) as LineJSON[];
+    if (Array.isArray(arr) && arr.length > 0) {
+      return arr
+        .map((x) => `${x.name}: ${x.qty} × ${formatINR(x.rate)} = ${formatINR(x.amount)}`)
+        .join("\n");
+    }
+  } catch {
+    // fall through
+  }
+  return items;
+}
+
+function itemNames(items: string): string {
+  try {
+    const arr = JSON.parse(items) as LineJSON[];
+    if (Array.isArray(arr)) return arr.map((x) => x.name).join(" ");
+  } catch {
+    // fall through
+  }
+  return items;
+}
+
+function lineAmount(line: LineItem): number {
+  const q = Number(String(line.qty).replace(/,/g, "").trim());
+  const r = toPaise(line.rate);
+  if (!Number.isFinite(q) || q <= 0 || r <= 0) return 0;
+  return Math.round(q * r);
+}
+
 export function LedgerManager({ config }: { config: LedgerConfig }) {
   const L = config.labels;
   const [entries, setEntries] = useState<LedgerEntry[]>([]);
@@ -110,7 +164,8 @@ export function LedgerManager({ config }: { config: LedgerConfig }) {
   const [notice, setNotice] = useState("");
   const [query, setQuery] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
-  const [form, setForm] = useState<LedgerForm>(emptyForm);
+  const [form, setForm] = useState<LedgerForm>(emptyForm());
+  const [lines, setLines] = useState<LineItem[]>([newLine()]);
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -153,11 +208,18 @@ export function LedgerManager({ config }: { config: LedgerConfig }) {
 
   const openCreate = () => {
     setForm(emptyForm());
+    setLines([newLine()]);
     setFormError("");
     setModalOpen(true);
   };
 
   const openEdit = (entry: LedgerEntry) => {
+    const parsed = parseLines(entry.items);
+    if (parsed) {
+      setLines(parsed);
+    } else {
+      setLines([{ id: crypto.randomUUID(), name: entry.items, qty: "1", rate: toRupees(entry.totalAmount) }]);
+    }
     setForm({
       id: entry.id,
       name: entry.name,
@@ -182,22 +244,50 @@ export function LedgerManager({ config }: { config: LedgerConfig }) {
 
   const update = (field: keyof LedgerForm, value: string) => setForm((prev) => ({ ...prev, [field]: value }));
 
+  const updateLine = (id: string, field: keyof Omit<LineItem, "id">, value: string) => {
+    setLines((prev) => prev.map((l) => (l.id === id ? { ...l, [field]: value } : l)));
+  };
+
+  const addLine = () => setLines((prev) => [...prev, newLine()]);
+  const removeLine = (id: string) => setLines((prev) => (prev.length > 1 ? prev.filter((l) => l.id !== id) : prev));
+
+  const grandTotal = useMemo(() => lines.reduce((sum, l) => sum + lineAmount(l), 0), [lines]);
+
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
     setFormError("");
-    const totalAmount = toPaise(form.totalAmount);
-    const nowAmount = form.nowAmount.trim() ? toPaise(form.nowAmount) : 0;
+    const validLines = lines.filter((l) => l.name.trim().length > 0);
+    if (validLines.length === 0) {
+      setFormError("Add at least one item.");
+      return;
+    }
+    for (const l of validLines) {
+      if (Number(l.qty) <= 0 || toPaise(l.rate) <= 0) {
+        setFormError("Enter a quantity and rate for each item.");
+        return;
+      }
+    }
+    const totalAmount = grandTotal;
     if (totalAmount <= 0) {
       setFormError("Enter the total amount.");
       return;
     }
+    const nowAmount = form.nowAmount.trim() ? toPaise(form.nowAmount) : 0;
     if (!form.id && nowAmount > totalAmount) {
       setFormError(`${L.done} amount cannot be more than the total amount.`);
       return;
     }
+    const itemsJson = JSON.stringify(
+      validLines.map((l) => ({
+        name: l.name.trim(),
+        qty: Number(l.qty),
+        rate: toPaise(l.rate),
+        amount: lineAmount(l),
+      })),
+    );
     setSaving(true);
     try {
-      const payload = config.payload(form, totalAmount, form.id ? 0 : nowAmount);
+      const payload = config.payload({ ...form, items: itemsJson, totalAmount: toRupees(totalAmount) }, totalAmount, form.id ? 0 : nowAmount);
       const data = await apiRequest<unknown>(
         form.id ? `${config.endpoint}/${form.id}` : config.endpoint,
         { method: form.id ? "PATCH" : "POST", body: JSON.stringify(payload) },
@@ -276,7 +366,7 @@ export function LedgerManager({ config }: { config: LedgerConfig }) {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return entries;
-    return entries.filter((e) => `${e.name} ${e.mobile} ${e.items} ${e.notes}`.toLowerCase().includes(q));
+    return entries.filter((e) => `${e.name} ${e.mobile} ${itemNames(e.items)} ${e.notes}`.toLowerCase().includes(q));
   }, [entries, query]);
 
   const totals = useMemo(() => {
@@ -297,6 +387,17 @@ export function LedgerManager({ config }: { config: LedgerConfig }) {
       { total: 0, done: 0, due: 0, todayTotal },
     );
   }, [entries]);
+
+  const filteredTotals = useMemo(() => {
+    return filtered.reduce(
+      (sum, e) => ({
+        total: sum.total + e.totalAmount,
+        done: sum.done + e.doneAmount,
+        due: sum.due + e.dueAmount,
+      }),
+      { total: 0, done: 0, due: 0 },
+    );
+  }, [filtered]);
 
   const CountIcon = config.CountIcon;
 
@@ -395,8 +496,8 @@ export function LedgerManager({ config }: { config: LedgerConfig }) {
                       {entry.mobile ? <div className="text-xs text-ivory/45">{entry.mobile}</div> : null}
                     </td>
                     <td className="max-w-xs">
-                      <div className="text-ivory/80">{entry.items}</div>
-                      {entry.notes ? <div className="text-xs text-ivory/45">{entry.notes}</div> : null}
+                      <div className="text-ivory/80 whitespace-pre-line text-xs">{formatItemsDisplay(entry.items)}</div>
+                      {entry.notes ? <div className="text-xs text-ivory/45 mt-1">{entry.notes}</div> : null}
                     </td>
                     <td className="whitespace-nowrap font-semibold text-premium">{formatINR(entry.totalAmount)}</td>
                     <td className="whitespace-nowrap text-ivory/80">{formatINR(entry.doneAmount)}</td>
@@ -440,6 +541,17 @@ export function LedgerManager({ config }: { config: LedgerConfig }) {
                   </tr>
                 ))}
               </tbody>
+              {filtered.length > 0 ? (
+                <tfoot>
+                  <tr className="font-semibold">
+                    <td colSpan={3} className="text-ivory/70">Grand total ({filtered.length} entries)</td>
+                    <td className="whitespace-nowrap text-premium">{formatINR(filteredTotals.total)}</td>
+                    <td className="whitespace-nowrap text-ivory/80">{formatINR(filteredTotals.done)}</td>
+                    <td className="whitespace-nowrap">{formatINR(filteredTotals.due)}</td>
+                    <td></td>
+                  </tr>
+                </tfoot>
+              ) : null}
             </table>
           </div>
         )}
@@ -465,12 +577,59 @@ export function LedgerManager({ config }: { config: LedgerConfig }) {
                   <input id="ledger-mobile" className="input" value={form.mobile} onChange={(e) => update("mobile", e.target.value)} maxLength={20} inputMode="tel" placeholder="Optional" />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="label" htmlFor="ledger-items">{L.items} *</label>
-                  <textarea id="ledger-items" className="textarea !min-h-[80px]" value={form.items} onChange={(e) => update("items", e.target.value)} required maxLength={1000} placeholder={L.itemsPlaceholder} />
-                </div>
-                <div>
-                  <label className="label" htmlFor="ledger-total">{L.total} *</label>
-                  <input id="ledger-total" className="input" value={form.totalAmount} onChange={(e) => update("totalAmount", e.target.value)} required inputMode="decimal" placeholder="e.g. 2500" />
+                  <label className="label">{L.items} *</label>
+                  <div className="space-y-2">
+                    <div className="grid grid-cols-12 gap-2 text-xs text-ivory/50">
+                      <div className="col-span-5">Item</div>
+                      <div className="col-span-2">Qty</div>
+                      <div className="col-span-2">Rate (₹)</div>
+                      <div className="col-span-2 text-right">Amount</div>
+                      <div className="col-span-1"></div>
+                    </div>
+                    {lines.map((line) => (
+                      <div key={line.id} className="grid grid-cols-12 gap-2 items-center">
+                        <input
+                          className="input col-span-5"
+                          value={line.name}
+                          onChange={(e) => updateLine(line.id, "name", e.target.value)}
+                          maxLength={120}
+                          placeholder={L.itemsPlaceholder.split(",")[0]}
+                        />
+                        <input
+                          className="input col-span-2"
+                          value={line.qty}
+                          onChange={(e) => updateLine(line.id, "qty", e.target.value)}
+                          inputMode="decimal"
+                          placeholder="2"
+                        />
+                        <input
+                          className="input col-span-2"
+                          value={line.rate}
+                          onChange={(e) => updateLine(line.id, "rate", e.target.value)}
+                          inputMode="decimal"
+                          placeholder="1000"
+                        />
+                        <div className="col-span-2 text-right text-sm font-medium text-premium">{formatINR(lineAmount(line))}</div>
+                        <button
+                          type="button"
+                          className="icon-btn !h-8 !w-8 !text-[#ffadad] col-span-1"
+                          title="Remove item"
+                          aria-label="Remove item"
+                          onClick={() => removeLine(line.id)}
+                          disabled={lines.length <= 1}
+                        >
+                          <X size={14} />
+                        </button>
+                      </div>
+                    ))}
+                    <button type="button" className="btn btn-ghost btn-sm" onClick={addLine}>
+                      <Plus size={14} /> Add item
+                    </button>
+                  </div>
+                  <div className="mt-3 flex items-center justify-end gap-3 rounded-xl border border-royal/20 bg-royal/5 px-4 py-2.5">
+                    <span className="text-sm text-ivory/70">Grand Total</span>
+                    <span className="text-lg font-semibold text-premium">{formatINR(grandTotal)}</span>
+                  </div>
                 </div>
                 <div>
                   <label className="label" htmlFor="ledger-date">{L.date} *</label>
@@ -518,6 +677,7 @@ export function LedgerManager({ config }: { config: LedgerConfig }) {
                 <span>{L.done}: <strong className="text-ivory">{formatINR(payTarget.doneAmount)}</strong></span>
                 <span>{L.due}: <strong className={payTarget.dueAmount > 0 ? "text-[#ffcf7a]" : "text-[#9fe3b0]"}>{formatINR(payTarget.dueAmount)}</strong></span>
               </div>
+              <div className="mt-3 whitespace-pre-line text-xs text-ivory/70">{formatItemsDisplay(payTarget.items)}</div>
             </div>
 
             {payTarget.payments.length > 0 ? (
