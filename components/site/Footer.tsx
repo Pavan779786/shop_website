@@ -112,8 +112,8 @@ export function Footer({ settings, categories }: { settings: SettingsDTO; catego
           </span>
           <span className="flex flex-wrap items-center gap-4">
             <span>Handpicked with care in Tadipatri, Andhra Pradesh</span>
-            <Link href="/admin/login" className="text-royal/70 transition hover:text-premium">
-              Shop Owner Login
+            <Link href="/admin/login" className="btn btn-outline btn-sm">
+              Admin Portal
             </Link>
           </span>
         </div>

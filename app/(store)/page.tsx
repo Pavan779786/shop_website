@@ -446,7 +446,7 @@ export default async function HomePage() {
                 <div className="mb-6 flex items-center gap-4">
                   <Emblem size={56} idPrefix="visit" />
                   <div>
-                    <h3 className="font-playfair text-2xl text-cream">Yashwanth Dry Fruits &amp; Spices</h3>
+                    <h3 className="font-playfair text-3xl font-bold gold-text">Yashwanth Dry Fruits &amp; Spices</h3>
                     <p className="mt-1 font-playfair text-sm italic text-royal">&ldquo;{settings.tagline}&rdquo;</p>
                   </div>
                 </div>

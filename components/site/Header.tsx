@@ -67,7 +67,7 @@ export function Header({ settings, categories }: { settings: SettingsDTO; catego
       {settings.announcement ? <div className="announcement-bar">{settings.announcement}</div> : null}
       <div className="container-lux flex h-[72px] items-center justify-between gap-4">
         <Link href="/" aria-label={`${settings.shopName} home`} className="shrink-0">
-          <Logo size={48} textClass="text-[0.98rem] sm:text-[1.12rem]" subClass="text-[0.48rem] sm:text-[0.54rem]" idPrefix="header" />
+          <Logo size={56} textClass="text-[1.15rem] sm:text-[1.35rem]" subClass="text-[0.52rem] sm:text-[0.62rem]" idPrefix="header" />
         </Link>
 
         <nav className="hidden items-center gap-7 lg:flex" aria-label="Main navigation">
@@ -113,7 +113,7 @@ export function Header({ settings, categories }: { settings: SettingsDTO; catego
         <div className="mobile-drawer lg:hidden" onClick={() => setOpen(false)} role="presentation">
           <div className="mobile-panel" onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true" aria-label="Mobile navigation">
             <div className="mb-5 flex items-center justify-between">
-              <Logo size={44} textClass="text-[0.95rem]" subClass="text-[0.46rem]" idPrefix="drawer" />
+              <Logo size={52} textClass="text-[1.05rem]" subClass="text-[0.5rem]" idPrefix="drawer" />
               <button type="button" className="icon-btn" aria-label="Close menu" onClick={() => setOpen(false)}>
                 <X size={18} />
               </button>

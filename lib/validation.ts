@@ -264,6 +264,35 @@ export const ledgerPaymentSchema = z.object({
   note: z.string().trim().max(300).optional().default(""),
 });
 
+export const adminAccountSchema = z
+  .object({
+    currentPassword: z.string().min(1, "Enter your current password.").max(100),
+    newUsername: z.string().trim().max(60).optional().default(""),
+    newPassword: z.string().max(100).optional().default(""),
+    confirmPassword: z.string().max(100).optional().default(""),
+  })
+  .superRefine((value, ctx) => {
+    const hasUsername = value.newUsername.trim().length > 0;
+    const hasPassword = value.newPassword.trim().length > 0;
+    if (!hasUsername && !hasPassword) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["newUsername"], message: "Enter a new username or a new password." });
+    }
+    if (hasPassword) {
+      if (value.newPassword.length < 8) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["newPassword"], message: "Password must be at least 8 characters." });
+      }
+      if (!/[A-Za-z]/.test(value.newPassword) || !/\d/.test(value.newPassword)) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["newPassword"], message: "Password must include at least one letter and one number." });
+      }
+      if (value.newPassword !== value.confirmPassword) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["confirmPassword"], message: "Passwords do not match." });
+      }
+    }
+    if (hasUsername && value.newUsername.trim().length < 3) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["newUsername"], message: "Username must be at least 3 characters." });
+    }
+  });
+
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type ProductInput = z.infer<typeof productInputSchema>;
 export type CategoryInput = z.infer<typeof categoryInputSchema>;

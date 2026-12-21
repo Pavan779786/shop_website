@@ -65,7 +65,9 @@ function ImageField({
   );
 }
 
-export function SettingsManager({ initialSettings, initialBanners }: { initialSettings: SettingsDTO; initialBanners: BannerDTO[] }) {
+type AdminAccount = { id: string; name: string; email: string; username: string } | null;
+
+export function SettingsManager({ initialSettings, initialBanners, initialAdmin }: { initialSettings: SettingsDTO; initialBanners: BannerDTO[]; initialAdmin: AdminAccount }) {
   const router = useRouter();
   const [settings, setSettings] = useState<SettingsDTO>(initialSettings);
   const [banners, setBanners] = useState<BannerDTO[]>(initialBanners);
@@ -78,6 +80,38 @@ export function SettingsManager({ initialSettings, initialBanners }: { initialSe
   const [bannerError, setBannerError] = useState("");
   const [bannerSaving, setBannerSaving] = useState(false);
   const [busyBannerId, setBusyBannerId] = useState<string | null>(null);
+
+  const [adminAccount, setAdminAccount] = useState<AdminAccount>(initialAdmin);
+  const [accountForm, setAccountForm] = useState({ currentPassword: "", newUsername: "", newPassword: "", confirmPassword: "" });
+  const [accountSaving, setAccountSaving] = useState(false);
+  const [accountError, setAccountError] = useState("");
+  const [accountNotice, setAccountNotice] = useState("");
+
+  const saveAccount = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setAccountError("");
+    setAccountNotice("");
+    setAccountSaving(true);
+    try {
+      const data = await apiRequest<{ admin: AdminAccount; message: string }>("/api/admin/auth/account", {
+        method: "PATCH",
+        body: JSON.stringify({
+          currentPassword: accountForm.currentPassword,
+          newUsername: accountForm.newUsername.trim(),
+          newPassword: accountForm.newPassword,
+          confirmPassword: accountForm.confirmPassword,
+        }),
+      });
+      setAdminAccount(data.admin);
+      setAccountForm({ currentPassword: "", newUsername: "", newPassword: "", confirmPassword: "" });
+      setAccountNotice(data.message || "Admin account updated.");
+      router.refresh();
+    } catch (err) {
+      setAccountError(err instanceof Error ? err.message : "Could not update the admin account.");
+    } finally {
+      setAccountSaving(false);
+    }
+  };
 
   useEffect(() => {
     if (!notice) return;
@@ -321,6 +355,37 @@ export function SettingsManager({ initialSettings, initialBanners }: { initialSe
           </div>
         </div>
       </form>
+
+      <div className="admin-card mt-6">
+        <h2>Admin Account</h2>
+        <p className="mb-4 text-xs text-ivory/50">Change the admin username or password. You must enter the current password.</p>
+        {accountNotice ? <div className="form-success mb-4">{accountNotice}</div> : null}
+        {accountError ? <div className="form-error mb-4" role="alert">{accountError}</div> : null}
+        {adminAccount ? <p className="mb-4 text-sm text-ivory/70">Signed in as <strong className="text-premium">{adminAccount.username}</strong> ({adminAccount.email})</p> : null}
+        <form onSubmit={saveAccount} className="grid gap-4 sm:grid-cols-2" noValidate>
+          <div className="sm:col-span-2">
+            <label className="label" htmlFor="a-current">Current Password *</label>
+            <input id="a-current" type="password" className="input" value={accountForm.currentPassword} onChange={(e) => setAccountForm((f) => ({ ...f, currentPassword: e.target.value }))} required />
+          </div>
+          <div>
+            <label className="label" htmlFor="a-username">New Username (optional)</label>
+            <input id="a-username" className="input" value={accountForm.newUsername} onChange={(e) => setAccountForm((f) => ({ ...f, newUsername: e.target.value }))} placeholder={adminAccount?.username ?? ""} />
+          </div>
+          <div>
+            <label className="label" htmlFor="a-password">New Password (optional)</label>
+            <input id="a-password" type="password" className="input" value={accountForm.newPassword} onChange={(e) => setAccountForm((f) => ({ ...f, newPassword: e.target.value }))} />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="label" htmlFor="a-confirm">Confirm New Password</label>
+            <input id="a-confirm" type="password" className="input" value={accountForm.confirmPassword} onChange={(e) => setAccountForm((f) => ({ ...f, confirmPassword: e.target.value }))} />
+          </div>
+          <div className="sm:col-span-2">
+            <button type="submit" className="btn btn-gold btn-block" disabled={accountSaving}>
+              {accountSaving ? "Saving..." : "Update Account"}
+            </button>
+          </div>
+        </form>
+      </div>
 
       <div className="admin-card mt-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
