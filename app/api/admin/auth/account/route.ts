@@ -6,17 +6,6 @@ import { adminUsers } from "@/db/schema";
 import { ApiError, apiError, readJson, requireAdmin } from "@/lib/api";
 import { adminAccountSchema } from "@/lib/validation";
 
-export async function GET() {
-  try {
-    const session = await requireAdmin();
-    const rows = await db.select({ id: adminUsers.id, name: adminUsers.name, email: adminUsers.email, username: adminUsers.username }).from(adminUsers).where(eq(adminUsers.id, session.id)).limit(1);
-    if (!rows[0]) throw new ApiError(404, "Admin not found.");
-    return NextResponse.json({ admin: rows[0] });
-  } catch (error) {
-    return apiError(error);
-  }
-}
-
 export async function PATCH(request: Request) {
   try {
     const session = await requireAdmin();
