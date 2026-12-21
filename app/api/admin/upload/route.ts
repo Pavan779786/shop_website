@@ -41,8 +41,8 @@ export async function POST(request: Request) {
     }
 
     const key = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}.webp`;
-    await putUpload(key, output, "image/webp");
-    return NextResponse.json({ url: `/api/uploads/${key}`, key }, { status: 201 });
+    const url = await putUpload(key, output, "image/webp");
+    return NextResponse.json({ url, key }, { status: 201 });
   } catch (error) {
     return apiError(error);
   }
